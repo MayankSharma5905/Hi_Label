@@ -4,6 +4,8 @@ import { post, shrinkPhoto } from "@/lib/browser";
 import { judgeFrame, movement, viewChange } from "@/lib/frame";
 import { toTable } from "@/lib/labelTable";
 import type { ScanResponse } from "@/lib/schemas";
+import { errorText, type Ui } from "@/lib/ui";
+import { useLanguage, useUi } from "@/lib/useUi";
 
 const CHECK_EVERY = 200;
 /** Good checks in a row before a picture is taken: about a second on a mid-range phone. */
@@ -29,15 +31,19 @@ interface Props {
 type Torch = MediaTrackConstraintSet & { torch?: boolean };
 
 export function CameraScan({ hasNutrition, onText, onClose, onFail }: Props) {
+  const ui = useUi();
+  const language = useLanguage();
   const video = useRef<HTMLVideoElement>(null);
   const track = useRef<MediaStreamTrack | null>(null);
   const capture = useRef<(byHand: boolean) => void>(() => {});
   const startedWithNutrition = useRef(hasNutrition);
   const calls = useRef({ onText, onClose, onFail });
-  const [hint, setHint] = useState("Opening the camera…");
-  const [note, setNote] = useState("");
+  const [hint, setHint] = useState<keyof Ui>("opening");
+  /** A label of the app, or an error message. */
+  const [note, setNote] = useState<{ key: keyof Ui } | { error: string } | null>(null);
   const [reading, setReading] = useState(false);
   const [torch, setTorch] = useState<boolean | null>(null);
+  const ready = hint === "good";
   useEffect(() => { calls.current = { onText, onClose, onFail }; });
 
   useEffect(() => {
@@ -65,7 +71,7 @@ export function CameraScan({ hasNutrition, onText, onClose, onFail }: Props) {
       if (!byHand) tries++;
       sent = before;
       setReading(true);
-      setNote("");
+      setNote(null);
       try {
         const shot = document.createElement("canvas");
         shot.width = view.videoWidth; shot.height = view.videoHeight;
@@ -81,16 +87,16 @@ export function CameraScan({ hasNutrition, onText, onClose, onFail }: Props) {
         if (!hasList && nutrition.rows.length && gotNutrition) {
           // The same table again. Not kept, and no more pictures by itself: that would only spend credit.
           tries = MAX_AUTO;
-          setNote("This is the nutrition table again. Turn to the ingredient list, then tap “Scan this now”. Or close the camera to continue without it.");
+          setNote({ key: "sameTable" });
         } else {
           // Text from the front of a packet is not kept unless the user chose this view: it could pass for a list.
           if (hasList || nutrition.rows.length || byHand) calls.current.onText(result);
           if (hasList || (byHand && !nutrition.rows.length)) return calls.current.onClose();
           if (nutrition.rows.length) gotNutrition = true;
-          setNote(gotNutrition ? "Nutrition table read ✓ Now show the ingredient list. If the packet has none, close the camera." : "I could not see an ingredient list here. Turn the packet to find it.");
+          setNote({ key: gotNutrition ? "gotTable" : "noListHere" });
         }
       } catch (e) {
-        if (!stopped) setNote((e as Error).message);
+        if (!stopped) setNote({ error: (e as Error).message });
       }
       busy = false; steady = 0; resumeAt = Date.now() + PAUSE;
       setReading(false);
@@ -106,15 +112,15 @@ export function CameraScan({ hasNutrition, onText, onClose, onFail }: Props) {
       before = small;
       if (moved > MAX_MOVE) {
         steady = 0;
-        return setHint("Hold the phone still");
+        return setHint("hold");
       }
-      if (tries >= MAX_AUTO) return setHint("Tap the button when the ingredient list is clear");
-      if (Date.now() < resumeAt || (sent && viewChange(sent, small, 48) < MAX_MOVE)) return setHint("Move to the ingredient list");
+      if (tries >= MAX_AUTO) return setHint("tapWhenClear");
+      if (Date.now() < resumeAt || (sent && viewChange(sent, small, 48) < MAX_MOVE)) return setHint("moveToList");
       const side = Math.min(640, w, h);
       const { light, print } = judgeFrame(pixels((w - side) / 2, (h - side) / 2, side, side, side, side), side, side);
-      if (light < MIN_LIGHT) { steady = 0; return setHint("Too dark. Find more light"); }
-      if (print < MIN_PRINT) { steady = 0; return setHint("Point at the ingredient list and move closer until it is sharp"); }
-      setHint("Good. Keep still…");
+      if (light < MIN_LIGHT) { steady = 0; return setHint("dark"); }
+      if (print < MIN_PRINT) { steady = 0; return setHint("point"); }
+      setHint("good");
       if (++steady >= STEADY_CHECKS) capture.current(false);
     };
 
@@ -160,14 +166,25 @@ export function CameraScan({ hasNutrition, onText, onClose, onFail }: Props) {
 
   return (
     <div className="stack">
-      <div className={reading ? "camera reading" : "camera"}>
-        <video ref={video} playsInline muted aria-label="Camera view" />
-        <p className="hint" role="status">{reading ? "Reading the label… you can lower the phone" : hint}</p>
+      <div className={reading ? "camera reading" : ready ? "camera ready" : "camera"}>
+        <div className="view">
+          <video ref={video} playsInline muted aria-label={ui.cameraView} />
+          <svg className="corners" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14V0H18M82 0H100V14M100 86V100H82M18 100H0V86" /></svg>
+          {torch !== null && (
+            <button type="button" className={torch ? "round light" : "round plain light"} aria-label={ui.light} title={ui.light} aria-pressed={torch} onClick={() => void toggleTorch()}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z" /></svg>
+            </button>
+          )}
+          <button type="button" className="round plain close" aria-label={ui.closeCamera} title={ui.closeCamera} onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <p className="hint" role="status">{reading ? ui.lower : ui[hint]}</p>
+        <div className="camera-bar">
+          <button type="button" className="button" disabled={reading} onClick={() => capture.current(true)}>{ui.scanNow}</button>
+        </div>
       </div>
-      {note && <p className="notice" role="status">{note}</p>}
-      <button className="button" disabled={reading} onClick={() => capture.current(true)}>Scan this now</button>
-      {torch !== null && <button className="button secondary" onClick={() => void toggleTorch()}>{torch ? "Turn light off" : "Turn light on"}</button>}
-      <button className="button secondary" onClick={onClose}>Close camera</button>
+      {note && <p className="notice" role="status">{"key" in note ? ui[note.key] : errorText(note.error, language)}</p>}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { LabelTable } from "./LabelTable";
 import { toTable } from "@/lib/labelTable";
 import { hasUnreadIngredients } from "@/lib/sections";
+import { useUi } from "@/lib/useUi";
 
 interface Props {
   text: string;
@@ -16,34 +17,32 @@ interface Props {
 }
 
 export function IngredientReview({ text, product, unclear, doubts, busy, onChange, onProduct, onConfirm, onRetake }: Props) {
+  const ui = useUi();
   const gaps = hasUnreadIngredients(text);
-  const { hasList, nutrition } = toTable(text);
+  const { hasList } = toTable(text);
   return (
-    <div className="stack">
-      {(unclear || gaps) && (
-        <p className="notice warn" role="alert">
-          Part of the ingredient list could not be read. Take a closer photo in good light, or fix the parts marked [unclear].
-        </p>
+    <div className="stack review">
+      {(unclear || gaps || doubts.length > 0) && (
+        <div className="notice warn" role="alert">
+          {(unclear || gaps) && <p>{ui.gaps}</p>}
+          {doubts.length > 0 && <p>{ui.doubts} <b>{doubts.join(", ")}</b></p>}
+        </div>
       )}
-      {doubts.length > 0 && (
-        <p className="notice warn" role="alert">I am not sure about these words, marked yellow below where I can. Please check them on the packet: {doubts.join(", ")}</p>
-      )}
-      <p>Check these tables against the packet. Tap any cell to fix a mistake.</p>
+      <p className="quiet">{ui.check}</p>
       <LabelTable text={text} doubts={doubts} onChange={(t) => onChange(t.slice(0, 12000))} />
-      <details open={!hasList && !nutrition.rows.length}>
-        <summary>All the text I read</summary>
-        <textarea aria-label="All the text I read" value={text} rows={12} maxLength={12000} onChange={(e) => onChange(e.target.value)} />
-      </details>
       {hasList && (
-        <label className="field">
-          <span>Product name, if you can see it. I use it to check how much of the real thing is inside.</span>
-          <input value={product} maxLength={80} placeholder="For example: Tomato ketchup" onChange={(e) => onProduct(e.target.value)} />
+        <label className="card field">
+          <span className="quiet">{ui.product}</span>
+          <input value={product} maxLength={80} placeholder={ui.productExample} onChange={(e) => onProduct(e.target.value)} />
         </label>
       )}
-      <button className="button" disabled={busy || text.trim().length < 10} onClick={onConfirm}>
-        {busy ? "Understanding the label…" : !hasList ? "Continue without the ingredient list" : gaps ? "Continue with parts missing" : "It matches the packet"}
-      </button>
-      <button className="button secondary" disabled={busy} onClick={onRetake}>Start again with a new photo</button>
+      <button className="link again" disabled={busy} onClick={onRetake}>{ui.startAgain}</button>
+      {/* Stays at the bottom of the screen, however long the list is. */}
+      <div className="confirm">
+        <button className="button" disabled={busy || text.trim().length < 10} onClick={onConfirm}>
+          {busy ? ui.understanding : !hasList ? ui.goNoList : gaps ? ui.goGaps : ui.matches}
+        </button>
+      </div>
     </div>
   );
 }

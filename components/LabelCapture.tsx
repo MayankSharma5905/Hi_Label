@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { readPhotos } from "@/lib/browser";
 import type { ScanResponse } from "@/lib/schemas";
+import { useUi } from "@/lib/useUi";
 import { CameraScan } from "./CameraScan";
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function LabelCapture({ hasText, hasNutrition, onText, onError }: Props) {
+  const ui = useUi();
   const [busy, setBusy] = useState(false);
   const [camera, setCamera] = useState(false);
   const [noCamera, setNoCamera] = useState(false);
@@ -29,7 +31,7 @@ export function LabelCapture({ hasText, hasNutrition, onText, onError }: Props) 
     }
   }
 
-  if (busy) return <p className="status" role="status">Reading the label…</p>;
+  if (busy) return <p className="status loading" role="status">{ui.readingLabel}</p>;
   if (camera) {
     return (
       <CameraScan
@@ -45,11 +47,13 @@ export function LabelCapture({ hasText, hasNutrition, onText, onError }: Props) 
       onChange={(e) => { void handle(e.target.files); e.target.value = ""; }}
     />
   );
+  // Once a label is read these are side matters, so they become two quiet buttons in one row.
+  const second = hasText ? "button soft" : "button secondary";
   return (
-    <div className="stack">
-      <button className={hasText ? "button secondary" : "button"} onClick={() => { onError(""); setCamera(true); }}>{hasText ? "Scan more of this packet" : "Scan with camera"}</button>
-      {noCamera && <label className="button secondary">Take a photo{input(true)}</label>}
-      <label className="button secondary">Choose from gallery{input(false)}</label>
+    <div className={hasText ? "pair" : "stack"}>
+      <button className={hasText ? "button soft" : "button"} onClick={() => { onError(""); setCamera(true); }}>{hasText ? ui.more : ui.camera}</button>
+      {noCamera && <label className={second}>{ui.takePhoto}{input(true)}</label>}
+      <label className={second}>{ui.gallery}{input(false)}</label>
     </div>
   );
 }

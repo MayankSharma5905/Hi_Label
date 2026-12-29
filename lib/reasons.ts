@@ -148,7 +148,7 @@ const SCRIPT: Partial<Record<LanguageCode, RegExp>> = {
 };
 const FOUND: Record<string, Substance> = { sugar: "sugar", sugars: "sugar", salt: "salt", palm: "palmOil", "palm oil": "palmOil", hydrogenated: "hydrogenatedFat", vanaspati: "hydrogenatedFat" };
 
-function topicName(topic: Topic, language: LanguageCode): string {
+export function topicName(topic: Topic, language: LanguageCode): string {
   if (typeof topic === "string") return WORDS[language].names[topic];
   if ("text" in topic) return topic.text;
   // Both names, because the user may know one and the packet prints the other.

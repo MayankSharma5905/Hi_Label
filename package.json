@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "dev:phone": "next dev --experimental-https -H 192.168.29.154",
+    "dev:phone": "next dev --experimental-https -H 10.31.16.64",
     "dev:test": "node scripts/dev-test.mjs",
     "build": "next build",
 

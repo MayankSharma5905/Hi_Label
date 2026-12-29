@@ -7,5 +7,9 @@ const lanAddresses = Object.values(networkInterfaces())
   .filter((i) => i.family === "IPv4" && !i.internal)
   .map((i) => i.address);
 
-const config: NextConfig = { allowedDevOrigins: lanAddresses };
+const config: NextConfig = {
+  allowedDevOrigins: lanAddresses,
+  // The round "N" button of `next dev` covered the app's name and buttons on a phone. Errors are still shown.
+  devIndicators: false,
+};
 export default config;

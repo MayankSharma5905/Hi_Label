@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useUi } from "@/lib/useUi";
 
-/** Opens by itself over the first screen. Only "I understand" removes it, so nothing is scanned or typed before that. */
-export function Notice({ onAccept }: { onAccept: () => void }) {
+/** Opens by itself over the first screen. Only its button removes it, so nothing is scanned or typed before that. */
+export function Notice({ children, onAccept }: { /** The language button: the one in the header cannot be reached yet. */ children: ReactNode; onAccept: () => void }) {
+  const ui = useUi();
   const dialog = useRef<HTMLDialogElement>(null);
   const open = () => {
     if (!dialog.current || dialog.current.open) return;
@@ -14,12 +16,15 @@ export function Notice({ onAccept }: { onAccept: () => void }) {
     // Browsers can still close it, for example with a second press of the back button. Then it opens again.
     <dialog ref={dialog} tabIndex={-1} className="sheet" aria-labelledby="notice-title" aria-describedby="notice-text" onCancel={(e) => e.preventDefault()} onClose={open}>
       <div className="sheet-body stack">
-        <h2 id="notice-title">Before you start</h2>
-        <div id="notice-text" className="stack">
-          <p>This app gives general information, not medical advice. It can miss things, so always check the packet, above all for allergies.</p>
-          <p>Your photos, voice and health issues are sent to Sarvam AI to prepare answers. This app does not store them on its server. Your health issues are saved only in this browser.</p>
+        <div className="notice-head">
+          <h2 id="notice-title">{ui.before}</h2>
+          {children}
         </div>
-        <button className="button" onClick={onAccept}>I understand</button>
+        <div id="notice-text" className="stack">
+          <p>{ui.notice1}</p>
+          <p>{ui.notice2}</p>
+        </div>
+        <button className="button" onClick={onAccept}>{ui.understand}</button>
       </div>
     </dialog>
   );

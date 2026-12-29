@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { post, stopSpeaking } from "@/lib/browser";
+import { useUi } from "@/lib/useUi";
 
 const MAX_MS = 25_000; // Sarvam accepts up to 30 seconds.
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function MicButton({ language, disabled, state, onState: setState, onText, onError }: Props) {
+  const ui = useUi();
   const recorder = useRef<MediaRecorder | null>(null);
   const mounted = useRef(true);
 
@@ -82,8 +84,8 @@ export function MicButton({ language, disabled, state, onState: setState, onText
     <button
       type="button"
       className={recording ? "round recording" : "round"}
-      aria-label={recording ? "Stop and send" : "Tap to speak"}
-      title={recording ? "Stop and send" : "Tap to speak"}
+      aria-label={recording ? ui.stopAndSend : ui.tapToSpeak}
+      title={recording ? ui.stopAndSend : ui.tapToSpeak}
       disabled={disabled || state === "starting" || state === "sending"}
       onClick={() => (recording ? recorder.current?.stop() : void start())}
     >
