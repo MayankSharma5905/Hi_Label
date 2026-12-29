@@ -9,16 +9,27 @@ h2 { font-size: 1.1rem; margin: 0; }
 p { margin: 0; overflow-wrap: anywhere; }
 .stack { display: grid; gap: 14px; }
 .lead { font-size: 1.15rem; }
-.button, .mic { min-height: 56px; padding: 12px 20px; border: 2px solid var(--green); border-radius: 12px; background: var(--green); color: #fff; font: inherit; font-weight: 600; text-align: center; cursor: pointer; }
+.button { min-height: 56px; padding: 12px 20px; border: 2px solid var(--green); border-radius: 12px; background: var(--green); color: #fff; font: inherit; font-weight: 600; text-align: center; cursor: pointer; }
 .button.secondary { background: transparent; color: var(--green); }
-.mic { min-height: 84px; font-size: 1.2rem; border-radius: 42px; }
-.mic.recording { background: var(--red); border-color: var(--red); }
+.composer { display: flex; align-items: center; gap: 4px; padding: 5px; border: 2px solid var(--green); border-radius: 34px; background: var(--card); }
+.composer:has(.line:focus) { box-shadow: 0 0 0 1px var(--green); }
+.composer .line.line:focus { outline: none; }
+.composer .line { flex: 1; min-width: 0; padding: 10px 4px; border: 0; background: none; outline: none; }
+.composer .status { flex: 1; min-width: 0; padding: 0 4px; }
+.round { position: relative; flex: none; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; background: var(--green); color: #fff; cursor: pointer; }
+.round svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.round.plain { background: transparent; color: var(--green); }
+.round.off { opacity: .45; cursor: default; }
+.round.recording { background: var(--red); }
+.round:has(:focus-visible) { outline: 3px solid #e0a100; }
+.round input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
 :disabled { opacity: .55; cursor: default; }
-:focus-visible, .button:focus-within { outline: 3px solid #e0a100; outline-offset: 2px; }
+:focus-visible, .button:has(:focus-visible) { outline: 3px solid #e0a100; outline-offset: 2px; }
 .button input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--green); font: inherit; font-size: .95rem; text-decoration: underline; cursor: pointer; }
-.voice { justify-self: start; margin-top: -16px; }
 .field { display: grid; gap: 6px; font-weight: 600; }
+/* Browsers count a tap in a text field as keyboard focus, so the yellow ring would show on every tap. */
+:is(input:not([type="file"]), textarea):focus { outline: 2px solid var(--green); outline-offset: 0; }
 select, textarea, input { width: 100%; min-height: 52px; padding: 10px 12px; border: 1px solid #8b9189; border-radius: 10px; background: var(--card); color: inherit; font: inherit; font-weight: 400; }
 .notice { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-size: .95rem; }
 .warn { border-color: var(--amber); color: var(--amber); }
@@ -30,7 +41,97 @@ select, textarea, input { width: 100%; min-height: 52px; padding: 10px 12px; bor
 .type { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 44px; padding: 6px 14px; border: 1px solid var(--green); border-radius: 22px; background: #e3eee6; color: var(--green); font: inherit; cursor: pointer; }
-.chips select { width: auto; min-height: 44px; }
-.finding { padding: 12px 16px; border: 1px solid var(--line); border-left: 6px solid var(--amber); border-radius: 10px; background: var(--card); }
-.finding.avoid { border-left-color: var(--red); }
-.finding small { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; background: var(--card); font-size: .95rem; }
+caption { padding: 6px 0; text-align: left; font-weight: 700; }
+th, td { padding: 6px 8px; border: 1px solid var(--line); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+th { background: #e3eee6; font-size: .85rem; }
+.wide { width: 100%; min-width: 130px; }
+.scroll { overflow-x: auto; }
+.scroll td:not(.wide) { min-width: 104px; }
+.cell { display: block; min-height: 40px; padding: 7px 6px; border-color: transparent; border-radius: 6px; background: transparent; line-height: 1.4; resize: none; field-sizing: content; }
+.unsure td { background: #fff3c4; }
+.remove { min-width: 44px; text-decoration: none; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+summary { min-height: 44px; padding: 8px 0; color: var(--green); font-weight: 600; cursor: pointer; }
+.items th:not(:nth-child(2)), .items td:not(.wide) { white-space: nowrap; overflow-wrap: normal; }
+.camera { position: relative; overflow: hidden; border: 3px solid var(--green); border-radius: 14px; background: #000; }
+.camera video { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+.camera.reading video { opacity: .45; }
+.hint { position: absolute; inset: auto 0 0; padding: 10px 14px; background: rgb(0 0 0 / .72); color: #fff; text-align: center; font-weight: 600; }
+.verdict { display: flex; gap: 14px; padding: 16px; border: 3px solid var(--tone); border-radius: 14px; background: var(--card); }
+.verdict .say h2 { font-size: 1.3rem; color: var(--tone); }
+.verdict .say ul { margin: 6px 0 0; padding-left: 20px; font-size: .95rem; }
+.verdict .say p { margin-top: 8px; color: var(--muted); font-size: .9rem; }
+.verdict .sign { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--tone); color: #fff; font-size: 1.6rem; font-weight: 800; }
+.verdict.red { --tone: var(--red); }
+.verdict.orange { --tone: #a85400; }
+.verdict.green { --tone: var(--green); }
+.verdict.grey, .verdict.waiting { --tone: var(--muted); }
+.verdict .say { flex: 1; min-width: 0; }
+.info { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--green); cursor: pointer; }
+.info svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.verdict > .info { margin: -8px -8px 0 -8px; }
+.sheet { width: min(560px, 100% - 24px); max-width: none; max-height: 85dvh; padding: 0; border: 0; border-radius: 16px; background: var(--paper); color: inherit; overscroll-behavior: contain; }
+.sheet::backdrop { background: rgb(0 0 0 / .55); }
+.sheet-body { padding: 0 16px 20px; }
+.sheet-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 10px 0; background: var(--paper); }
+body:has(dialog[open]) { overflow: hidden; }
+.sheet-body.stack { padding-top: 20px; }
+.health { position: relative; }
+.health svg { stroke-width: 2.4; }
+.health b { position: absolute; top: 0; right: -2px; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--green); color: #fff; font-size: .75rem; line-height: 20px; text-align: center; }
+.side { width: min(400px, 100% - 40px); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; background: var(--paper); color: inherit; overscroll-behavior: contain; }
+.side::backdrop { background: rgb(0 0 0 / .55); }
+.side-body { display: flex; flex-direction: column; min-height: 100%; }
+.side .clear { align-self: flex-start; margin-top: auto; padding-top: 24px; color: var(--red); }
+@media (prefers-reduced-motion: no-preference) {
+  .side[open] { animation: slide-in .22s ease-out; }
+  @keyframes slide-in { from { transform: translateX(100%); } }
+}
+.panel { gap: 28px; }
+h3 { margin: 0; font-size: 1rem; color: var(--green); }
+/* The same shape as the message bar. */
+.pill { position: relative; display: flex; align-items: center; gap: 4px; min-height: 58px; padding: 4px; border: 2px solid var(--green); border-radius: 30px; background: var(--card); }
+.pill:focus-within { box-shadow: 0 0 0 1px var(--green); }
+.pill input { flex: 1; min-width: 0; min-height: 46px; padding: 8px 14px; border: 0; background: none; }
+.pill input:focus { outline: none; }
+.pill .round { width: 46px; height: 46px; }
+/* Before the first photo, the scan buttons sit in the middle of the screen. */
+main:has(> .centered) { display: flex; flex-direction: column; min-height: 100dvh; }
+.centered { flex: 1; align-content: center; }
+.centered > .lead, .centered > .status { text-align: center; }
+/* The one dropdown: components/Dropdown.tsx. */
+.dropdown { position: relative; }
+.dropdown select { appearance: none; min-height: 58px; padding: 12px 52px 12px 18px; border: 2px solid var(--green); border-radius: 30px; color: var(--green); font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.dropdown select:focus { outline: none; box-shadow: 0 0 0 1px var(--green); }
+.dropdown option { color: var(--ink); font-weight: 400; }
+.dropdown .arrow { position: absolute; top: 17px; right: 18px; width: 24px; height: 24px; fill: none; stroke: var(--green); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; transition: rotate .15s; }
+.dropdown:has(select:open) .arrow { rotate: 180deg; }
+@supports (appearance: base-select) {
+  .dropdown select, .dropdown select::picker(select) { appearance: base-select; }
+  .dropdown select { display: flex; align-items: center; }
+  .dropdown select::picker-icon { display: none; }
+  .dropdown select::picker(select) { max-height: min(340px, 50dvh); margin: 6px 0; padding: 6px; border: 2px solid var(--green); border-radius: 22px; background: var(--card); box-shadow: 0 10px 28px rgb(0 0 0 / .18); overscroll-behavior: contain; scrollbar-width: thin; }
+  .dropdown option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; border-radius: 14px; cursor: pointer; }
+  .dropdown option[hidden] { display: none; }
+  .dropdown option:is(:hover, :focus) { outline: none; background: #f0f4ee; }
+  .dropdown option:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+  .dropdown option:checked { background: #e3eee6; color: var(--green); font-weight: 600; }
+  .dropdown option::checkmark { order: 1; margin-left: auto; color: var(--green); }
+}
+.sheet:focus { outline: none; }
+.icons { display: flex; align-items: center; gap: 6px; flex: none; }
+/* The small one: the select lies invisibly over the face, so the whole button opens the list. */
+.dropdown.small { height: 44px; }
+.dropdown .face { display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 12px 0 9px; border: 1px solid var(--green); border-radius: 22px; background: #e3eee6; color: var(--green); font-size: .95rem; font-weight: 600; white-space: nowrap; }
+.dropdown .face svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.dropdown.small select { position: absolute; inset: 0; min-height: 0; height: 100%; padding: 0; border: 0; border-radius: 22px; background: none; color: transparent; overflow: hidden; }
+.dropdown.small select:focus { box-shadow: none; }
+.dropdown.small select:focus-visible { box-shadow: 0 0 0 2px var(--green); }
+.dropdown.small option { white-space: nowrap; }
+.items .group th { background: var(--paper); color: var(--green); font-size: .95rem; white-space: normal; }
+.switch-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.switch { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.switch::after { content: ""; width: 56px; height: 32px; border: 2px solid var(--muted); border-radius: 16px; background: radial-gradient(circle 10px at 14px 50%, var(--muted) 96%, transparent) var(--card); }
+.switch[aria-checked="true"] { color: var(--green); }
+.switch[aria-checked="true"]::after { border-color: var(--green); background: radial-gradient(circle 10px at 38px 50%, #fff 96%, transparent) var(--green); }

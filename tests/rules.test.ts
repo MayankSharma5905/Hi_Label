@@ -7,7 +7,7 @@ import { hasListHeading, hasUnreadIngredients } from "@/lib/sections";
 import { HealthExtract, StructuredLabel, parseModelJson, type Label } from "@/lib/schemas";
 
 const label = (text: string, extra: Partial<Label> = {}): Label => ({
-  text, isFoodLabel: true, ingredients: [], mayContain: [],
+  text, isFoodLabel: true, product: { name: null, foods: [] }, ingredients: [], mayContain: [],
   nutrition: { basis: "unknown", totalSugarsG: null, saturatedFatG: null, transFatG: null, sodiumMg: null },
   ...extra,
 });
@@ -80,6 +80,7 @@ describe("health issues filed under other", () => {
     ["tree nut allergy", ["tree_nut_allergy"]], ["Lactose intolerance", ["lactose"]], ["shellfish allergy", ["shellfish_allergy"]],
     ["seafood allergy", ["shellfish_allergy", "fish_allergy"]], ["type 2 diabetes", ["diabetes"]], ["wheat allergy", ["coeliac"]],
   ])("%s", (phrase, ids) => expect(sortHealthIssues([], [phrase])).toEqual({ conditions: ids, other: [], foods: [] }));
+  it("lists an issue once when two models write it differently", () => expect(sortHealthIssues([], ["thyroid", "Thyroid"]).other).toEqual(["thyroid"]));
   it("keeps unknown issues", () =>
     expect(sortHealthIssues(["diabetes"], ["thyroid", "low blood pressure"])).toEqual({ conditions: ["diabetes"], other: ["thyroid", "low blood pressure"], foods: [] }));
 });

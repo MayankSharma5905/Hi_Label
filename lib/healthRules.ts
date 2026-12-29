@@ -62,7 +62,7 @@ export function sortHealthIssues(conditions: readonly Condition[], other: readon
     // Already covered by a food, as in "sesame allergy" beside the food "sesame".
     return !food && !added.some((f) => f.words.some((w) => wordPattern(w).test(phrase)));
   });
-  return { conditions: [...known], other: [...new Set(rest)].slice(0, 10), foods: mergeFoods(saved, added) };
+  return { conditions: [...known], other: rest.filter((o, i) => rest.findIndex((r) => r.toLowerCase() === o.toLowerCase()) === i).slice(0, 10), foods: mergeFoods(saved, added) };
 }
 
 /**
@@ -71,6 +71,8 @@ export function sortHealthIssues(conditions: readonly Condition[], other: readon
  */
 export type Severity = "avoid" | "possible" | "check" | "caution";
 export interface Finding {
+  /** Set for a food the user added. */
+  food?: Food;
   /** Missing for a food the user added. */
   condition?: Condition;
   /** The health issue or food, as shown to the user. */
@@ -182,7 +184,7 @@ const RULES: IngredientRule[] = [
   },
 ];
 
-type NutrientKey = "totalSugarsG" | "saturatedFatG" | "transFatG" | "sodiumMg";
+type NutrientKey = "totalSugarsG" | "saturatedFatG" | "sodiumMg";
 const LIMITS: { key: NutrientKey; per100g: number; per100ml: number; label: string; unit: string; conditions: Condition[]; reason: string }[] = [
   { key: "totalSugarsG", per100g: 22.5, per100ml: 11.25, label: "sugar", unit: "g", conditions: ["diabetes"], reason: "The amount of sugar is high." },
   { key: "saturatedFatG", per100g: 5, per100ml: 2.5, label: "saturated fat", unit: "g", conditions: ["cholesterol"], reason: "The amount of saturated fat is high." },
@@ -198,7 +200,7 @@ export function highNutrients(label: Label) {
     const value = label.nutrition[l.key];
     const limit = basis === "per_100g" ? l.per100g : l.per100ml;
     return value !== null && value > limit
-      ? [{ ...l, text: `${l.label} ${value} ${l.unit} per 100 ${basis === "per_100g" ? "g" : "ml"}` }]
+      ? [{ ...l, amount: `${value} ${l.unit}`, per: basis === "per_100g" ? "g" as const : "ml" as const, text: `${l.label} ${value} ${l.unit} per 100 ${basis === "per_100g" ? "g" : "ml"}` }]
       : [];
   });
 }
@@ -223,7 +225,9 @@ export function splitTraces(text: string): { main: string; traces: string } {
 
 /** Removes "gluten-free", "dairy free", "Gluten: not detected" and similar, so the claim does not look like the ingredient. */
 const dropFreeClaims = (t: string) =>
-  t.replace(/\b[a-z]+[- ]free\b/gi, " ").replace(/\bgluten\b[^\p{L}\n\d]*(?:nd|nil|not detected|0(?:\.0+)?)(?![\p{L}\d.])/giu, " ");
+  t.replace(/\b[a-z]+[- ]free\b/gi, " ")
+    // Only these words: "no added sugar peanuts" still has peanuts.
+    .replace(/\bno (?:added |artificial )+(?:msg|monosodium glutamate|colou?rs?|flavou?rs?|preservatives?|sweeteners?)\b/gi, " ").replace(/\bgluten\b[^\p{L}\n\d]*(?:nd|nil|not detected|0(?:\.0+)?)(?![\p{L}\d.])/giu, " ");
 /** Removes table rows such as "Total Sugars 0 g". A percentage is kept, as in "Sugar (25%)". */
 const dropNutritionRows = (t: string) =>
   t.replace(/\b(?:(?:total|added|of which)\s+)?(?:sugars?|salt|sodium)\b[\s:|,<>-]*(?:\(m?g\)[\s:|<>-]*)?(?:nil\b|\d+(?:\.\d+)?\s*m?g\b)/gi, " ");
@@ -233,12 +237,12 @@ function matches(pattern: RegExp | RegExp[], text: string): string[] {
 }
 const unique = (list: string[]) => [...new Set(list)];
 
-type SearchRule = Omit<IngredientRule, "condition"> & { condition?: Condition; title: string };
-const foodRule = ({ name, words }: Food): SearchRule => ({
-  title: name, severity: "avoid", trace: true, pattern: words.map(wordPattern), source: "Added by you",
+type SearchRule = Omit<IngredientRule, "condition"> & { condition?: Condition; food?: Food; title: string };
+const foodRule = (food: Food): SearchRule => ({
+  food, title: food.name, severity: "avoid", trace: true, pattern: food.words.map(wordPattern), source: "Added by you",
   reason: "You said this food causes you trouble, and it is in the ingredient list.",
   // "INS 621" is looked for as an additive number, so it is found however the packet writes it.
-  additives: words.flatMap((w) => /^(?:INS|E)[\s-]?(\d{3})$/i.exec(w)?.[1] ?? []),
+  additives: food.words.flatMap((w) => /^(?:INS|E)[\s-]?(\d{3})$/i.exec(w)?.[1] ?? []),
 });
 
 export function findMatches(label: Label, conditions: readonly Condition[], foods: readonly Food[] = []): Finding[] {
@@ -256,25 +260,25 @@ export function findMatches(label: Label, conditions: readonly Condition[], food
     ...foods.map(foodRule),
   ];
   for (const rule of rules) {
-    const { condition, title, source } = rule;
+    const { condition, food, title, source } = rule;
     const hits = unique([
       ...matches(rule.pattern, main),
       ...additives.filter((a) => rule.additives?.includes(a.code.slice(0, 3))).map((a) => `INS ${a.code} (${a.name})`),
     ]);
     if (hits.length) {
-      findings.push({ condition, title, source, severity: rule.severity, matched: hits, reason: rule.reason });
+      findings.push({ condition, food, title, source, severity: rule.severity, matched: hits, reason: rule.reason });
     }
     const elsewhere = rule.trace && !hits.length ? unique(matches(rule.pattern, sections.rest + "\n" + sections.nutrition)) : [];
     if (elsewhere.length) {
       findings.push({
-        condition, title, source, severity: "check", matched: elsewhere,
+        condition, food, title, source, severity: "check", matched: elsewhere,
         reason: "This is written on the packet but not in the ingredient list I read. It may only be a recipe or serving idea. Please check the list yourself.",
       });
     }
     const traceHits = rule.trace ? unique(matches(rule.pattern, traces)).filter((h) => !hits.includes(h)) : [];
     if (traceHits.length) {
       findings.push({
-        condition, title, source, severity: "possible", matched: traceHits,
+        condition, food, title, source, severity: "possible", matched: traceHits,
         reason: "The label says it may contain this, or shares equipment with it. Even traces may cause a reaction.",
       });
     }

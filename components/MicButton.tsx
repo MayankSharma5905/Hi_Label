@@ -1,19 +1,22 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { post, stopSpeaking } from "@/lib/browser";
 
 const MAX_MS = 25_000; // Sarvam accepts up to 30 seconds.
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 
+export type MicState = "idle" | "starting" | "recording" | "sending";
 interface Props {
   language: string;
   disabled: boolean;
+  /** Kept by the parent, which shows it in words beside the button. */
+  state: MicState;
+  onState: (state: MicState) => void;
   onText: (text: string) => void;
   onError: (message: string) => void;
 }
 
-export function MicButton({ language, disabled, onText, onError }: Props) {
-  const [state, setState] = useState<"idle" | "starting" | "recording" | "sending">("idle");
+export function MicButton({ language, disabled, state, onState: setState, onText, onError }: Props) {
   const recorder = useRef<MediaRecorder | null>(null);
   const mounted = useRef(true);
 
@@ -77,11 +80,16 @@ export function MicButton({ language, disabled, onText, onError }: Props) {
   const recording = state === "recording";
   return (
     <button
-      className={recording ? "mic recording" : "mic"}
+      type="button"
+      className={recording ? "round recording" : "round"}
+      aria-label={recording ? "Stop and send" : "Tap to speak"}
+      title={recording ? "Stop and send" : "Tap to speak"}
       disabled={disabled || state === "starting" || state === "sending"}
       onClick={() => (recording ? recorder.current?.stop() : void start())}
     >
-      {recording ? "Listening. Tap when done" : state === "sending" ? "Understanding…" : "Tap to speak"}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {recording ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /> : <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />}
+      </svg>
     </button>
   );
 }

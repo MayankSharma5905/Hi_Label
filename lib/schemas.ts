@@ -8,6 +8,11 @@ const amount = z.number().nonnegative().nullable();
 /** What the model extracts from the label text. */
 export const StructuredLabel = z.object({
   isFoodLabel: z.boolean(),
+  /** The name on the packet, and the foods that name promises: "Mango drink" promises mango. */
+  product: z.object({
+    name: z.string().max(200).nullable(),
+    foods: z.array(z.object({ name: z.string().max(80), words: z.array(z.string().max(80)).max(40) })).max(8),
+  }).default({ name: null, foods: [] }),
   ingredients: z.array(z.string().max(300)).max(150),
   mayContain: z.array(z.string().max(300)).max(40),
   nutrition: z.object({
@@ -28,10 +33,16 @@ export const HealthExtract = z.object({
   foods: z.array(z.object({ name: z.string(), trouble: z.string(), words: z.array(z.string()) })).default([])
     // A food the user only asked about is not one to warn about from now on.
     .transform((list) => list.filter((f) => /\p{L}/u.test(f.trouble) && !/^(?:none|null|n\/a)\b/i.test(f.trouble.trim()))),
+  /** They said clearly that they have no health issue. */
+  noIssue: z.boolean().default(false),
   reactionNow: z.boolean(),
 });
 
-export const StructureRequest = z.object({ text: z.string().trim().min(10).max(12000) });
+export const StructureRequest = z.object({
+  text: z.string().trim().min(10).max(12000),
+  /** Typed by the user when the photo does not show it. */
+  product: z.string().trim().max(80).optional(),
+});
 
 export const Turn = z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) });
 export type Turn = z.infer<typeof Turn>;
@@ -43,6 +54,7 @@ export const ChatRequest = z.object({
   other: z.array(z.string().max(80)).max(10),
   /** Foods the user named that have no rule of their own. */
   foods: z.array(Food).max(MAX_FOODS).default([]),
+  noIssue: z.boolean().default(false),
   history: z.array(Turn).max(40),
   /** Missing on the first call, which asks for the spoken summary. */
   message: z.string().trim().min(1).max(1000).optional(),
@@ -54,6 +66,7 @@ export interface ChatResponse {
   conditions: ChatRequest["conditions"];
   other: string[];
   foods: Food[];
+  noIssue: boolean;
   reactionNow: boolean;
 }
 

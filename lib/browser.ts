@@ -1,3 +1,5 @@
+import type { ScanResponse } from "./schemas";
+
 /** Browser-only helpers: server calls, photo shrinking, audio playback. */
 export async function post<T>(path: string, body: FormData | object): Promise<T> {
   const res = await send(path, body);
@@ -26,7 +28,7 @@ async function send(path: string, body: FormData | object): Promise<Response> {
 const MAX_SIDE = 2200;
 // Half the upload of 0.88 with nearly the same text read; big uploads timed out on mobile data.
 const JPEG_QUALITY = 0.7;
-export async function shrinkPhoto(file: File): Promise<Blob> {
+export async function shrinkPhoto(file: Blob): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -66,12 +68,12 @@ export function stopSpeaking() {
   player?.pause();
 }
 
-/** Resolves when speech ends, is stopped, or is replaced by newer speech. */
-export async function speakAloud(text: string, language: string): Promise<void> {
+/** Resolves when speech ends, is stopped, or is replaced by newer speech. True only if it was heard to the end. */
+export async function speakAloud(text: string, language: string): Promise<boolean> {
   stopSpeaking();
   const mine = latest;
   const blob = await (await send("/api/speak", { text, language })).blob();
-  if (mine !== latest) return;
+  if (mine !== latest) return false;
   const url = URL.createObjectURL(blob);
   const audio = (player ??= new Audio());
   try {
@@ -85,4 +87,15 @@ export async function speakAloud(text: string, language: string): Promise<void> 
   } finally {
     URL.revokeObjectURL(url);
   }
+  return mine === latest;
+}
+
+/** Reads up to four photos of one packet and joins their text. */
+export async function readPhotos(files: File[]): Promise<ScanResponse> {
+  const results = await Promise.all(files.slice(0, 4).map(async (file) => {
+    const form = new FormData();
+    form.append("photo", await shrinkPhoto(file), "label.jpg");
+    return post<ScanResponse>("/api/scan", form);
+  }));
+  return { text: results.map((r) => r.text).join("\n\n"), unclear: results.some((r) => r.unclear), doubts: results.flatMap((r) => r.doubts) };
 }

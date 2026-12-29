@@ -1,4 +1,4 @@
-# Label Helper (prototype)
+# Hi_Label (prototype)
 
 Photograph a food label, hear it explained in your language, say your health issues, and hear what matters.
 

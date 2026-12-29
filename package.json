@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "dev:phone": "next dev --experimental-https -H 0.0.0.0",
+    "dev:phone": "next dev --experimental-https -H 192.168.29.154",
     "dev:test": "node scripts/dev-test.mjs",
     "build": "next build",
+
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
