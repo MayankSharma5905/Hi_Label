@@ -1,0 +1,13 @@
+# Firebase App Hosting settings. The Sarvam key is kept in Secret Manager, never in this file.
+runConfig:
+  minInstances: 0
+  # Low on purpose: keeps the bill small.
+  maxInstances: 1
+  concurrency: 40
+  cpu: 1
+  memoryMiB: 512
+env:
+  - variable: SARVAM_API_KEY
+    secret: SARVAM_API_KEY
+    availability:
+      - RUNTIME
